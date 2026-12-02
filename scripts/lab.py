@@ -506,6 +506,8 @@ def show(rows):
 def compare():
     rows = records()
     require(rows, "Chưa có kết quả. Chạy `python scripts/lab.py train real_only` trước.")
+    protocol_errors = check_protocols(rows)
+    require(not protocol_errors, "\n".join(protocol_errors))
     show(rows)
 
 
