@@ -404,8 +404,11 @@ def train(name, seed):
     full = work / f"{name}.txt"
     full.write_text("".join(f"{p}\n" for p in files), encoding="utf-8")
     data = work / f"{name}.yaml"
-    # Ultralytics bắt buộc có mục val. Lab không chọn model theo val: luôn lấy trọng số cuối.
-    data.write_text(json.dumps({"path": str(ROOT), "train": str(full), "val": str(full), "names": list(CLASSES)}),
+    # Ultralytics bắt buộc có mục val và vẫn validate ở epoch cuối (cả khi val=False), rồi validate thêm best.pt.
+    # Lab không chọn model theo val (luôn lấy trọng số cuối), nên chỉ đưa một batch ảnh để khỏi tốn thời gian.
+    val = work / f"{name}_val.txt"
+    val.write_text("".join(f"{p}\n" for p in files[:BATCH]), encoding="utf-8")
+    data.write_text(json.dumps({"path": str(ROOT), "train": str(full), "val": str(val), "names": list(CLASSES)}),
                     encoding="utf-8")
     run_device = device(torch)
     batches = math.ceil(len(files) / BATCH)
