@@ -107,7 +107,7 @@ Nếu train trên Colab hoặc Kaggle, commit và push tệp này từ bản clo
 
 `offline` cần `copies` ≥ 1. `offline.apply_to` chọn ảnh được biến đổi: `"all"`, `"real"` hoặc `"synth"`.
 
-Cấu hình train: `iterations` (100–1600), `imgsz` (480 hoặc 640), `freeze` (0–22: số tầng đầu của model giữ nguyên). Backbone YOLO26 gồm tầng 0–10, nên `freeze: 10` giữ tầng 0–9 và vẫn train tầng 10 (C2PSA) cùng phần head.
+Cấu hình train: `iterations` (100–1600), `imgsz` (480 hoặc 640), `freeze` (0–22: số tầng đầu của model giữ nguyên). Backbone YOLO26 gồm tầng 0–10, nên `freeze: 10` giữ tầng 0–9 và vẫn train tầng 10 (C2PSA) cùng phần head. Lab đặt warmup bằng 3% số `iterations`. Đây là mục tiêu: Ultralytics luôn để epoch cuối chạy không warmup, nên nếu `iterations` không vượt quá số batch của một epoch (lượt chỉ chạy một epoch), lượt đó không có warmup và lab sẽ in cảnh báo.
 
 Sau mỗi lần train, mở:
 
