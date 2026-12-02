@@ -53,6 +53,15 @@ class SubmissionTests(unittest.TestCase):
                        "metrics": {"test_real": lab.score({"public": []}, self.truth),
                                    "test_synth": self.synth_metrics}}
 
+    def test_mixed_training_protocols_are_rejected(self):
+        old = {"name": "real_only", "seed": 0}
+        new = {"name": "synth_only", "protocol": lab.TRAIN_PROTOCOL, "seed": 0}
+        errors = lab.check_protocols([old, new])
+        self.assertEqual(len(errors), 1)
+        self.assertIn("real_only", errors[0])
+        self.assertIn("phiên bản 1", errors[0])
+        self.assertEqual(lab.check_protocols([new, {**old, "protocol": lab.TRAIN_PROTOCOL}]), [])
+
     def test_manifest_must_match_selected_images(self):
         lab.check_run(self.record, self.config, self.truth)
         self.manifest.write_text("./missing.jpg\n", encoding="utf-8")
