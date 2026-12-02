@@ -25,6 +25,9 @@ REAL = {"test_real": ("results/test_labels.xml", "data/prelabel/test.xml", "offl
         "real_train": ("results/train_labels.xml", "data/prelabel/train.xml", "offline/label_train.html")}
 BATCH, CONF, IOU, MIN_AREA = 8, 0.25, 0.5, 144
 MIN_ITERATIONS, MAX_ITERATIONS, MIN_EXPERIMENTS = 100, 1600, 4
+# Ultralytics warmup tính theo epoch (warmup_epochs × số batch mỗi epoch), nên cùng số bước mà tập lớn
+# sẽ warmup lâu hơn nhiều. Lab cố định warmup theo tỉ lệ bước; 3% giữ nguyên warmup của real_only cũ.
+WARMUP_FRACTION = 0.03
 BASELINES = ("real_only", "synth_only")
 SYNTH_PREDICTIONS_DIR = Path("results/test_synth")
 GAP_FIELD = "Domain gap (điểm AP50)"
@@ -405,7 +408,9 @@ def train(name, seed):
     data.write_text(json.dumps({"path": str(ROOT), "train": str(full), "val": str(full), "names": list(CLASSES)}),
                     encoding="utf-8")
     run_device = device(torch)
-    epochs = math.ceil(config["iterations"] / math.ceil(len(files) / BATCH))
+    batches = math.ceil(len(files) / BATCH)
+    epochs = math.ceil(config["iterations"] / batches)
+    warmup_epochs = WARMUP_FRACTION * config["iterations"] / batches
     mix = {"real": len(real) * config["real"], "synth": len(synth), "augmented": len(copies)}
     print(f"Train {name}: {mix} = {len(files)} ảnh, {epochs} epoch, seed {seed}, thiết bị {run_device}.")
     os.chdir(work)  # trọng số tải về nằm trong work/, không bị commit
@@ -414,6 +419,7 @@ def train(name, seed):
     model.train(data=str(data), epochs=epochs, imgsz=config["imgsz"], batch=BATCH, seed=seed, deterministic=True,
                 device=run_device, workers=2, project=str(work / "runs"), name=name, exist_ok=True,
                 val=False, plots=True, freeze=config["freeze"] or None, close_mosaic=min(5, epochs // 4),
+                warmup_epochs=warmup_epochs,
                 **{**OFF, **config["augment"]})
     seconds = round(time.time() - started)
     output = Path(model.trainer.save_dir)
